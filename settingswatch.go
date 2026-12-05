@@ -249,4 +249,7 @@ func (a *app) applyReloadedSettings(previous settings.Settings) {
 	if s.ExcludeAIGenerated != previous.ExcludeAIGenerated {
 		a.applyAIFilterChange()
 	}
+	if s.RemoteEnabled != previous.RemoteEnabled || s.RemotePort != previous.RemotePort || s.RemoteToken != previous.RemoteToken {
+		a.syncRemoteServer()
+	}
 }

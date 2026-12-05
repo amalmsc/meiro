@@ -121,6 +121,14 @@ type Settings struct {
 	// everything else does, 1 or 0 for their own pace.
 	PodcastSpeed float64 `json:"podcastSpeed,omitempty"`
 	MusicSpeed   float64 `json:"musicSpeed,omitempty"`
+	// RemoteEnabled starts the phone remote hub on this machine.
+	RemoteEnabled bool `json:"remoteEnabled,omitempty"`
+	// RemotePort is the TCP port for the hub, or zero for 8765.
+	RemotePort int `json:"remotePort,omitempty"`
+	// RemoteToken is the bearer secret for the solo-user remote.
+	RemoteToken string `json:"remoteToken,omitempty"`
+	// RemoteURL is the address you bookmark on the phone, often a Tailscale name.
+	RemoteURL string `json:"remoteUrl,omitempty"`
 }
 
 // TrayMark names one of the menu bar icon styles.

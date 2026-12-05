@@ -137,6 +137,10 @@ func (a *app) audioStarted(item youtube.MusicItem, found resolvedAudio, position
 		cache.Add(item.VideoID, found.url)
 	}
 	a.warmNext()
+	a.noteRemoteAudio(found.url)
+	if a.settings.RemoteEnabled {
+		a.loadLyrics()
+	}
 }
 
 // preloadLead is how long before the end of a track the next one is opened:

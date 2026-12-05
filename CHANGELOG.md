@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Remote play (experimental).** Settings → Remote play starts a hub on your PC with a phone UI at `/remote/` to control playback and hear audio on the phone (stream proxied from the PC). Reach it away from home with Tailscale; an optional bearer token locks the API. PC speakers mute while the phone is actively connected. Phone volume uses the device’s hardware buttons, not Meiro’s desktop slider. The phone page shows synced lyrics when available and keeps your place in the queue while the view updates.
+
+### Fixed
+
+- **Remote lyrics timing.** Synced lyrics on the phone follow the same rules as the desktop player, driven by the audio you hear on the device rather than sporadic hub position updates.
+
 ## [0.6.0] - 2026-11-03
 
 ### Added

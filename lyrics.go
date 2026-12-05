@@ -84,6 +84,9 @@ func (a *app) loadLyrics() {
 		default:
 			l.err = "No lyrics for this song."
 		}
+		if a.settings.RemoteEnabled {
+			a.publishRemoteState()
+		}
 	})
 }
 

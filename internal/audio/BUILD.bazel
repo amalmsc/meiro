@@ -6,6 +6,7 @@ go_library(
         "cache.go",
         "probe.go",
         "probe_frames.go",
+        "proxy.go",
         "urls.go",
     ],
     importpath = "github.com/elianiva/meiro/internal/audio",
