@@ -2,6 +2,7 @@ export type State = {
   version: number;
   playback: Playback;
   queue: Queue;
+  audio?: { streamId?: string; url?: string };
 };
 
 export type Playback = {

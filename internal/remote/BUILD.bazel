@@ -12,6 +12,7 @@ go_library(
     embedsrcs = glob(["embed/**"]),
     importpath = "github.com/elianiva/meiro/internal/remote",
     visibility = ["//:__subpackages__"],
+    deps = ["//internal/audio"],
 )
 
 go_test(

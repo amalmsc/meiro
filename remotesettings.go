@@ -11,7 +11,7 @@ import (
 func (a *app) remoteCard(c *ui.Context) {
 	a.settingsCard(c, "Remote play", m3.IconOpenInNew, func() {
 		ui.Column(c).Gap(12).Children(func() {
-			a.desktopSwitch(c, "Enable remote hub", "Control playback from your phone on Wi‑Fi or Tailscale. Proxied audio on the phone is not wired yet.",
+			a.desktopSwitch(c, "Enable remote hub", "Play on your phone over Wi‑Fi or Tailscale. PC speakers mute while the phone page is open.",
 				a.settings.RemoteEnabled, func(on bool) {
 					a.settings.RemoteEnabled = on
 					if on {

@@ -1,6 +1,6 @@
 import "./style.css";
 import type { State } from "./types";
-import { apiBase, token, render, wireControls } from "./app";
+import { apiBase, token, render, syncPhoneAudio, wireControls } from "./app";
 
 const pollMs = 800;
 
@@ -24,6 +24,7 @@ async function refresh(): Promise<void> {
     }
     const state = (await res.json()) as State;
     render(state, null);
+    syncPhoneAudio(state);
   } catch {
     render(null, "Cannot reach Meiro. Is the hub running and Tailscale up?");
   }

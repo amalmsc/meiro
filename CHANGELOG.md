@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Remote play (experimental).** Settings → Remote play starts a hub on your PC with a phone UI at `/remote/` and an API to control playback. Pair with a bearer token; use Tailscale to reach it away from home. Audio on the phone is not implemented yet.
+- **Remote play (experimental).** Settings → Remote play starts a hub on your PC with a phone UI at `/remote/` to control playback and hear audio on the phone (stream proxied from the PC). Use a bearer token; reach it away from home with Tailscale. PC speakers mute while the phone is actively connected.
 
 ## [0.6.0] - 2026-11-03
 

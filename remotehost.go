@@ -10,10 +10,14 @@ import (
 	"github.com/elianiva/meiro/internal/remote"
 )
 
+// remoteClientIdle is how long after the last phone poll before PC speakers return.
+const remoteClientIdle = 45 * time.Second
+
 type remoteHost struct {
-	server *remote.Server
-	store  *remote.Store
-	gen    atomic.Uint64
+	server     *remote.Server
+	store      *remote.Store
+	gen        atomic.Uint64
+	lastClient time.Time
 }
 
 func (a *app) remotePort() int {
@@ -62,6 +66,9 @@ func (a *app) syncRemoteServer() {
 			a.update(func() { err = a.applyRemoteCommand(cmd) })
 			return err
 		},
+		OnActivity: func() {
+			a.update(func() { a.noteRemoteClient() })
+		},
 	}
 	srv := &remote.Server{Handler: handler}
 	if err := srv.Listen(addr); err != nil {
@@ -81,6 +88,7 @@ func (a *app) stopRemoteServer() {
 		log.Printf("remote: close: %v", err)
 	}
 	a.remote = nil
+	a.applyRemoteSink()
 }
 
 func (a *app) publishRemoteState() {
@@ -112,7 +120,58 @@ func (a *app) buildRemoteState() remote.State {
 			Error:      a.playErr,
 		},
 		Queue: a.buildRemoteQueue(),
+		Audio: a.buildRemoteAudio(),
 	}
+}
+
+func (a *app) buildRemoteAudio() remote.AudioInfo {
+	if a.remote == nil || a.remote.store == nil || a.current.VideoID == "" {
+		return remote.AudioInfo{}
+	}
+	id, ok := a.remote.store.CurrentAudio()
+	if !ok {
+		return remote.AudioInfo{}
+	}
+	return remote.AudioInfo{StreamID: id, URL: "/api/v1/audio/current"}
+}
+
+func (a *app) clearRemoteAudio() {
+	if a.remote != nil && a.remote.store != nil {
+		a.remote.store.ClearAudio()
+		a.publishRemoteState()
+	}
+}
+
+func (a *app) noteRemoteAudio(source string) {
+	if a.remote == nil || a.remote.store == nil || !a.settings.RemoteEnabled || source == "" || a.current.VideoID == "" {
+		return
+	}
+	id := fmt.Sprintf("%s-%d", a.current.VideoID, a.remote.gen.Add(1))
+	a.remote.store.SetAudio(id, source)
+}
+
+func (a *app) noteRemoteClient() {
+	if a.remote == nil {
+		return
+	}
+	a.remote.lastClient = time.Now()
+	a.applyRemoteSink()
+}
+
+func (a *app) remoteClientActive() bool {
+	if a.remote == nil || !a.settings.RemoteEnabled {
+		return false
+	}
+	return !a.remote.lastClient.IsZero() && time.Since(a.remote.lastClient) < remoteClientIdle
+}
+
+// applyRemoteSink mutes the PC speakers while the phone is actively polling.
+func (a *app) applyRemoteSink() {
+	if a.remoteClientActive() {
+		a.player.SetVolume(0)
+		return
+	}
+	a.player.SetVolume(playbackVolume(a.volume, a.loudness, a.loudnessOK && a.settings.NormalizeLoudness, a.settings.LogVolume))
 }
 
 func (a *app) buildRemoteQueue() remote.Queue {

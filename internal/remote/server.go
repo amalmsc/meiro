@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/elianiva/meiro/internal/audio"
 )
 
 // Handler runs remote commands on the app main thread and builds snapshots there.
@@ -20,6 +22,8 @@ type Handler struct {
 	Store *Store
 	// OnCommand runs one command; it must be scheduled on the main thread.
 	OnCommand func(cmd Command) error
+	// OnActivity is called when an authorized client uses the hub (for mute).
+	OnActivity func()
 	// Web is the embedded remote UI.
 	Web fs.FS
 }
@@ -39,6 +43,7 @@ func (s *Server) Listen(addr string) error {
 	h := &s.Handler
 	mux.HandleFunc("GET /api/v1/state", h.handleState)
 	mux.HandleFunc("POST /api/v1/command", h.handleCommand)
+	mux.HandleFunc("GET /api/v1/audio/current", h.handleAudio)
 	mux.HandleFunc("GET /remote/", h.handleUI)
 	mux.HandleFunc("GET /remote", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/remote/", http.StatusFound)
@@ -71,6 +76,12 @@ func (s *Server) Close() error {
 	return s.http.Shutdown(ctx)
 }
 
+func (h *Handler) touch(r *http.Request) {
+	if h.authorized(r) && h.OnActivity != nil {
+		h.OnActivity()
+	}
+}
+
 func (h *Handler) authorized(r *http.Request) bool {
 	if h.Token == "" {
 		return false
@@ -94,6 +105,7 @@ func (h *Handler) handleState(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	h.touch(r)
 	writeJSON(w, h.Store.Get())
 }
 
@@ -106,6 +118,7 @@ func (h *Handler) handleCommand(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
+	h.touch(r)
 	if h.OnCommand == nil {
 		http.Error(w, "unavailable", http.StatusServiceUnavailable)
 		return
@@ -127,6 +140,27 @@ func (h *Handler) handleCommand(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{
 		"version": h.Store.Get().Version,
 	})
+}
+
+func (h *Handler) handleAudio(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !h.authorized(r) {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	h.touch(r)
+	streamID := r.URL.Query().Get("streamId")
+	source, ok := h.Store.OpenAudio(streamID)
+	if !ok {
+		http.Error(w, "stale stream", http.StatusConflict)
+		return
+	}
+	if err := audio.ServePlayback(w, r, source); err != nil {
+		log.Printf("remote: audio: %v", err)
+	}
 }
 
 func (h *Handler) handleUI(w http.ResponseWriter, r *http.Request) {

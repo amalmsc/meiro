@@ -501,6 +501,7 @@ func (a *app) poll() {
 		}
 		a.syncSystemMedia()
 	}
+	a.applyRemoteSink()
 }
 
 // trackEnded moves on when a track finishes: it repeats, or plays the next
@@ -550,6 +551,7 @@ func (a *app) stopAtQueueEnd() {
 	a.stream.stop()
 	a.finishEpisodeProgress(false)
 	a.player.Stop()
+	a.clearRemoteAudio()
 	a.syncSystemMedia()
 }
 
@@ -665,7 +667,7 @@ func (a *app) setVolume(v float64) {
 	if a.volume > 0 {
 		a.muted = a.volume
 	}
-	a.player.SetVolume(playbackVolume(a.volume, a.loudness, a.loudnessOK && a.settings.NormalizeLoudness, a.settings.LogVolume))
+	a.applyRemoteSink()
 	a.settings.Volume = a.volume
 	a.syncSystemMedia()
 }

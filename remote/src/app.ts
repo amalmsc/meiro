@@ -42,6 +42,36 @@ function clock(ms: number): string {
 }
 
 let lastState: State | null = null;
+let lastStreamId = "";
+
+export function syncPhoneAudio(state: State): void {
+  const el = document.getElementById("phone-audio") as HTMLAudioElement | null;
+  if (!el) return;
+  const t = token();
+  const streamId = state.audio?.streamId;
+  const path = state.audio?.url;
+  if (!t || !streamId || !path) {
+    el.removeAttribute("src");
+    lastStreamId = "";
+    return;
+  }
+  const base = apiBase() || location.origin;
+  const url = `${base}${path}?token=${encodeURIComponent(t)}&streamId=${encodeURIComponent(streamId)}`;
+  if (lastStreamId !== streamId) {
+    el.src = url;
+    lastStreamId = streamId;
+  }
+  el.volume = Math.min(1, Math.max(0, state.playback.volume / 100));
+  const targetSec = state.playback.positionMs / 1000;
+  if (Math.abs(el.currentTime - targetSec) > 2.5) {
+    el.currentTime = targetSec;
+  }
+  if (state.playback.playing && !state.playback.loading) {
+    void el.play().catch(() => {});
+  } else {
+    el.pause();
+  }
+}
 
 export function render(state: State | null, message: string | null): void {
   const root = document.getElementById("app");
@@ -68,7 +98,6 @@ export function render(state: State | null, message: string | null): void {
   const p = state.playback;
   const dur = p.durationMs || 1;
   const pos = Math.min(p.positionMs, dur);
-  const pct = (100 * pos) / dur;
   const queue = state.queue.items
     .map((item) => {
       const active = item.index === state.queue.index;
