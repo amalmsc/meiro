@@ -84,7 +84,7 @@ func (h *Handler) touch(r *http.Request) {
 
 func (h *Handler) authorized(r *http.Request) bool {
 	if h.Token == "" {
-		return false
+		return true
 	}
 	auth := r.Header.Get("Authorization")
 	if after, ok := strings.CutPrefix(auth, "Bearer "); ok && after == h.Token {
@@ -164,10 +164,6 @@ func (h *Handler) handleAudio(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleUI(w http.ResponseWriter, r *http.Request) {
-	if h.Token != "" && !h.authorized(r) {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
 	sub, err := h.uiFiles()
 	if err != nil {
 		http.Error(w, "ui unavailable", http.StatusInternalServerError)

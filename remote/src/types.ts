@@ -3,6 +3,25 @@ export type State = {
   playback: Playback;
   queue: Queue;
   audio?: { streamId?: string; url?: string };
+  lyrics?: LyricsInfo;
+};
+
+export type LyricsInfo = {
+  lines?: LyricsLine[];
+  text?: string;
+  source?: string;
+  error?: string;
+};
+
+export type LyricsWord = {
+  atMs: number;
+  text: string;
+};
+
+export type LyricsLine = {
+  atMs: number;
+  text: string;
+  words?: LyricsWord[];
 };
 
 export type Playback = {
@@ -18,6 +37,7 @@ export type Playback = {
   shuffle: boolean;
   repeat: "off" | "queue" | "track";
   volume: number;
+  outputVolume?: number;
   error?: string;
 };
 

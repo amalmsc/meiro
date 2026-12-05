@@ -9,6 +9,20 @@ import (
 	"testing"
 )
 
+func TestStateOpenWithoutToken(t *testing.T) {
+	store := &Store{}
+	store.Set(State{Version: 1, Playback: Playback{Title: "Open"}})
+	srv := &Server{Handler: Handler{Store: store}}
+	mux := http.NewServeMux()
+	h := &srv.Handler
+	mux.HandleFunc("GET /api/v1/state", h.handleState)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/state", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d want 200", rec.Code)
+	}
+}
+
 func TestStateRequiresToken(t *testing.T) {
 	store := &Store{}
 	token, err := NewToken()
@@ -83,7 +97,6 @@ func TestUIEmbedded(t *testing.T) {
 	mux.HandleFunc("GET /remote/", h.handleUI)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/remote/", nil)
-	req.Header.Set("Authorization", "Bearer "+token)
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d", rec.Code)

@@ -18,6 +18,7 @@ type remoteHost struct {
 	store      *remote.Store
 	gen        atomic.Uint64
 	lastClient time.Time
+	boundToken string
 }
 
 func (a *app) remotePort() int {
@@ -46,14 +47,14 @@ func (a *app) syncRemoteServer() {
 		a.stopRemoteServer()
 		return
 	}
-	a.ensureRemoteToken()
-	if a.settings.RemoteToken == "" {
-		return
-	}
 	addr := remote.AddrPort(a.remotePort())
 	if a.remote != nil && a.remote.server != nil {
-		a.publishRemoteState()
-		return
+		if a.remote.boundToken != a.settings.RemoteToken {
+			a.stopRemoteServer()
+		} else {
+			a.publishRemoteState()
+			return
+		}
 	}
 	store := &remote.Store{}
 	host := &remoteHost{store: store}
@@ -76,6 +77,7 @@ func (a *app) syncRemoteServer() {
 		a.remote = nil
 		return
 	}
+	host.boundToken = a.settings.RemoteToken
 	host.server = srv
 	a.publishRemoteState()
 }
@@ -116,12 +118,44 @@ func (a *app) buildRemoteState() remote.State {
 			Loading:    a.loading(),
 			Shuffle:    a.shuffle,
 			Repeat:     repeatString(a.repeat),
-			Volume:     a.volume,
-			Error:      a.playErr,
+			Volume: a.volume,
+			OutputVolume: remoteOutputVolume(
+				a.volume, a.loudness, a.loudnessOK && a.settings.NormalizeLoudness, a.settings.LogVolume,
+			),
+			Error: a.playErr,
 		},
 		Queue: a.buildRemoteQueue(),
-		Audio: a.buildRemoteAudio(),
+		Audio:  a.buildRemoteAudio(),
+		Lyrics: a.buildRemoteLyrics(),
 	}
+}
+
+func (a *app) buildRemoteLyrics() remote.LyricsInfo {
+	l := a.nowPlaying.lyrics
+	if a.current.VideoID == "" || l.videoID != a.current.VideoID {
+		return remote.LyricsInfo{}
+	}
+	if l.err != "" {
+		return remote.LyricsInfo{Error: l.err}
+	}
+	if len(l.synced) > 0 {
+		lines := make([]remote.LyricsLine, len(l.synced))
+		for i, line := range l.synced {
+			row := remote.LyricsLine{AtMs: line.At.Milliseconds(), Text: line.Text}
+			if len(line.Words) > 0 {
+				row.Words = make([]remote.LyricsWord, len(line.Words))
+				for j, w := range line.Words {
+					row.Words[j] = remote.LyricsWord{AtMs: w.At.Milliseconds(), Text: w.Text}
+				}
+			}
+			lines[i] = row
+		}
+		return remote.LyricsInfo{Lines: lines, Source: l.footer}
+	}
+	if l.text != "" {
+		return remote.LyricsInfo{Text: l.text, Source: l.footer}
+	}
+	return remote.LyricsInfo{}
 }
 
 func (a *app) buildRemoteAudio() remote.AudioInfo {
@@ -174,11 +208,16 @@ func (a *app) applyRemoteSink() {
 	a.player.SetVolume(playbackVolume(a.volume, a.loudness, a.loudnessOK && a.settings.NormalizeLoudness, a.settings.LogVolume))
 }
 
+func remoteOutputVolume(volume, loudness float64, normalize, logarithmic bool) float64 {
+	return playbackVolume(volume, loudness, normalize, logarithmic) * 100
+}
+
 func (a *app) buildRemoteQueue() remote.Queue {
 	q := remote.Queue{
 		Source:   a.queue.source,
 		Index:    a.queue.index,
 		RecStart: a.queue.recStart,
+		Items:    []remote.QueueItem{},
 	}
 	for i, item := range a.queue.items {
 		_, generated := a.queue.generated[item.VideoID]

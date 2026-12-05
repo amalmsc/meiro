@@ -18,6 +18,9 @@ func (a *app) applyLoudness() {
 	value, ok := a.loudnessMap.Get(a.current.VideoID)
 	a.loudness, a.loudnessOK = value.LoudnessDB, ok
 	a.applyRemoteSink()
+	if a.settings.RemoteEnabled {
+		a.publishRemoteState()
+	}
 }
 
 // loudnessWait bounds how long the audio waits for a track's loudness before it

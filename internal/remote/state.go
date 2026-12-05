@@ -4,10 +4,32 @@ package remote
 
 // State is the playback and queue snapshot the remote UI shows.
 type State struct {
-	Version  uint64    `json:"version"`
-	Playback Playback  `json:"playback"`
-	Queue    Queue     `json:"queue"`
-	Audio    AudioInfo `json:"audio"`
+	Version  uint64     `json:"version"`
+	Playback Playback   `json:"playback"`
+	Queue    Queue      `json:"queue"`
+	Audio    AudioInfo  `json:"audio"`
+	Lyrics   LyricsInfo `json:"lyrics"`
+}
+
+// LyricsInfo is synced or plain lyrics for the current track.
+type LyricsInfo struct {
+	Lines  []LyricsLine `json:"lines,omitempty"`
+	Text   string       `json:"text,omitempty"`
+	Source string       `json:"source,omitempty"`
+	Error  string       `json:"error,omitempty"`
+}
+
+// LyricsLine is one line with a start time in milliseconds.
+type LyricsLine struct {
+	AtMs  int64        `json:"atMs"`
+	Text  string       `json:"text"`
+	Words []LyricsWord `json:"words,omitempty"`
+}
+
+// LyricsWord is one timed word within a line.
+type LyricsWord struct {
+	AtMs int64  `json:"atMs"`
+	Text string `json:"text"`
 }
 
 // Playback is the track playing now.
@@ -23,8 +45,9 @@ type Playback struct {
 	Loading    bool    `json:"loading"`
 	Shuffle    bool    `json:"shuffle"`
 	Repeat     string  `json:"repeat"`
-	Volume     float64 `json:"volume"`
-	Error      string  `json:"error,omitempty"`
+	Volume       float64 `json:"volume"`
+	OutputVolume float64 `json:"outputVolume"`
+	Error        string  `json:"error,omitempty"`
 }
 
 // Queue is the ordered list of tracks.
