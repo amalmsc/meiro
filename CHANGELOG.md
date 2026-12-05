@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Remote play (experimental).** Settings → Remote play starts a hub on your PC with a phone UI at `/remote/` and an API to control playback. Pair with a bearer token; use Tailscale to reach it away from home. Audio on the phone is not implemented yet.
+
 ## [0.6.0] - 2026-11-03
 
 ### Added

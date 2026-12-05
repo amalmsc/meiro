@@ -98,6 +98,7 @@ func main() {
 		// keeps the freed memory for a while before it gives it back.
 		a.every(30*time.Second, debug.FreeOSMemory)
 		a.watchSettings()
+		a.syncRemoteServer()
 		a.watchSession()
 		a.every(flushInterval, func() { a.update(a.flushScrobbles) })
 		a.desktop.win.OnClosed(a.stopTicking)
@@ -265,6 +266,7 @@ func (a *app) openAudioCache() {
 
 // shutdown flushes the settings, then closes what belongs to the app.
 func (a *app) shutdown() {
+	a.stopRemoteServer()
 	a.aiCheck.stop()
 	a.notificationArtwork.stop()
 	a.finishEpisodeProgress(true)

@@ -67,6 +67,7 @@ func repeatFromLoop(loop systemmedia.Loop) repeatMode {
 func (a *app) syncSystemMedia() {
 	a.syncDesktop()
 	a.syncDiscordPresence()
+	a.publishRemoteState()
 	if a.media == nil {
 		return
 	}

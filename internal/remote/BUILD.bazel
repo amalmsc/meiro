@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "remote",
+    srcs = [
+        "embed.go",
+        "server.go",
+        "state.go",
+        "store.go",
+        "token.go",
+    ],
+    embedsrcs = glob(["embed/**"]),
+    importpath = "github.com/elianiva/meiro/internal/remote",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "remote_test",
+    srcs = ["server_test.go"],
+    embed = [":remote"],
+)

@@ -202,6 +202,8 @@ type app struct {
 	// stop ends the periodic work; stopOnce closes it once.
 	stop     chan struct{}
 	stopOnce sync.Once
+
+	remote *remoteHost
 }
 
 // newApp builds the app with no window. setup gives it one.
